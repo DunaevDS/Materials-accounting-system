@@ -1,0 +1,8 @@
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/demo
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:bWF0ZXJpYWxzLWFjY291bnRpbmctc3lzdGVtLWRldi1zZWNyZXQta2V5LTEyMzQ1Ng==}

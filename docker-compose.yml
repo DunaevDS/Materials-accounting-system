@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: materials
+      POSTGRES_USER: ${DB_USER:-materials}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-materials}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  app:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      DB_URL: jdbc:postgresql://postgres:5432/materials
+      DB_USER: ${DB_USER:-materials}
+      DB_PASSWORD: ${DB_PASSWORD:-materials}
+      JWT_SECRET: ${JWT_SECRET:-bWF0ZXJpYWxzLWFjY291bnRpbmctc3lzdGVtLWRldi1zZWNyZXQta2V5LTEyMzQ1Ng==}
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
