@@ -1,8 +1,11 @@
 spring:
   flyway:
+    # Seed-данные вынесены в отдельную location и подключаются только в профиле demo.
+    # Внимание: версии миграций общие, поэтому следующая прод-миграция должна быть V3+.
     locations: classpath:db/migration,classpath:db/demo
 
 app:
   security:
     jwt:
+      # Дефолтный секрет допустим только для локального demo; при его использовании пишется предупреждение.
       secret: ${JWT_SECRET:bWF0ZXJpYWxzLWFjY291bnRpbmctc3lzdGVtLWRldi1zZWNyZXQta2V5LTEyMzQ1Ng==}

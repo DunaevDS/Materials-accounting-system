@@ -10,19 +10,24 @@ spring:
         logServerErrorDetail: false
   jpa:
     hibernate:
+      # Схемой управляет Flyway; Hibernate только сверяет маппинг сущностей с БД при старте.
       ddl-auto: validate
+    # Сессия JPA не растягивается на сериализацию ответа — соединение освобождается раньше.
     open-in-view: false
     properties:
       hibernate:
         jdbc:
+          # Единое время хранения и сравнения в БД — UTC.
           time_zone: UTC
   flyway:
     enabled: true
   jackson:
     datatype:
       datetime:
+        # Даты в JSON — ISO-строки, а не числа секунд (стабильный контракт).
         write-dates-as-timestamps: false
     deserialization:
+      # Дробные числа для целочисленных полей (1.9, 1.0) отклоняются, а не обрезаются молча.
       accept-float-as-int: false
 
 app:
@@ -32,6 +37,7 @@ app:
       issuer: materials-accounting-system
       ttl: PT1H
   outbox:
+    # Фоновый polling вместо брокера: без внешней инфраструктуры, события не теряются при откате.
     poll-interval-ms: 2000
     batch-size: 50
 

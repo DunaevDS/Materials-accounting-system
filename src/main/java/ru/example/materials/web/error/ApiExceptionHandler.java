@@ -23,6 +23,8 @@ import ru.example.materials.service.exception.*;
 
 /**
  * Единый обработчик ошибок API в формате RFC 7807 ({@code application/problem+json}).
+ * Дополнительное поле {@code code} — машинный код ошибки: клиент опирается на него, а не на текст.
+ * 500 отдаётся без деталей, причина пишется в лог.
  */
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -80,6 +82,8 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail dataConflict(HttpServletRequest request) {
+        // Нарушение уникальности или другого ограничения БД (например, дубль кода материала) —
+        // это конфликт данных (409), а не внутренняя ошибка (500).
         return conflict(HttpStatus.CONFLICT, "DATA_INTEGRITY_VIOLATION", "Конфликт данных", request);
     }
 

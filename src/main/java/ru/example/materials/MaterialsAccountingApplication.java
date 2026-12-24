@@ -7,6 +7,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
 @ConfigurationPropertiesScan
+// Включаем планировщик: он запускает фоновую публикацию событий outbox через OutboxPublisher.
 @EnableScheduling
 public class MaterialsAccountingApplication {
     public static void main(String[] args) {

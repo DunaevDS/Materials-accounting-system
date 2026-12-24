@@ -10,6 +10,8 @@ import ru.example.materials.service.exception.InvalidStatusTransitionException;
  * Заявка на списание материала.
  */
 @Entity
+// Уникальный индекс в БД не даёт создать две заявки с одним ключом,
+// даже если два одинаковых запроса пришли одновременно.
 @Table(name = "write_offs", uniqueConstraints = @UniqueConstraint(
         name = "uq_write_offs_idempotency_key", columnNames = "idempotency_key"))
 public class WriteOff {
@@ -19,6 +21,8 @@ public class WriteOff {
     private Material material;
     @Column(name = "quantity", nullable = false, precision = 19, scale = 4)
     private BigDecimal quantity;
+    // Цена и сумма фиксируются при создании заявки и потом не пересчитываются —
+    // даже если цена материала изменится.
     @Column(name = "unit_price", nullable = false, precision = 19, scale = 4)
     private BigDecimal unitPrice;
     @Column(name = "total_cost", nullable = false, precision = 19, scale = 4)
@@ -27,6 +31,8 @@ public class WriteOff {
     private WriteOffStatus status;
     @Column(name = "idempotency_key", nullable = false, length = 128)
     private String idempotencyKey;
+    // Хеш параметров запроса нужен, чтобы отличить повтор того же запроса
+    // от попытки прислать другое тело с тем же ключом идемпотентности.
     @Column(name = "request_hash", nullable = false, length = 64)
     private String requestHash;
     @Column(name = "requester", nullable = false, length = 64)
@@ -45,6 +51,8 @@ public class WriteOff {
     public WriteOff(Material material, BigDecimal quantity, BigDecimal unitPrice, BigDecimal totalCost,
                     String idempotencyKey, String requestHash, String requester) {
         this.material = material;
+        // Приводим количество к 4 знакам после запятой под формат NUMERIC(19,4).
+        // Больше 4 знаков отсекает валидация запроса, поэтому округление не требуется.
         this.quantity = quantity.setScale(4);
         this.unitPrice = unitPrice;
         this.totalCost = totalCost;
@@ -71,6 +79,8 @@ public class WriteOff {
             throw new InvalidStatusTransitionException(status, target);
         }
         status = target;
+        // Обрезаем время до микросекунд: с такой точностью его хранит PostgreSQL,
+        // иначе значения в приложении и БД могут разойтись.
         updatedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 

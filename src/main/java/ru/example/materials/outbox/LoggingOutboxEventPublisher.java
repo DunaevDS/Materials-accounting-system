@@ -18,6 +18,7 @@ public class LoggingOutboxEventPublisher implements OutboxEventPublisher {
 
     @Override
     public void publish(OutboxEvent event) {
+        // Внешнего потребителя пока нет, поэтому публикация — это запись события в лог со всеми основными полями.
         log.atInfo().addKeyValue("eventType", event.getEventType()).addKeyValue("aggregateId", event.getAggregateId())
                 .addKeyValue("eventId", event.getId()).addKeyValue("payload", event.getPayload()).log("outbox_event");
         meters.counter("outbox.publish.logged").increment();

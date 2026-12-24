@@ -11,6 +11,9 @@ import ru.example.materials.domain.Material;
 public interface MaterialRepository extends JpaRepository<Material, Long> {
     /**
      * Атомарно списывает остаток материала.
+     * Условие {@code balance >= quantity} в самом UPDATE исключает овердрафт при гонке.
+     * 0 обновлённых строк означает «не хватило остатка» или «нет материала» — решает вызывающий.
+     * clearAutomatically сбрасывает контекст: заявку после этого нужно перечитать.
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update Material m set m.balance = m.balance - :quantity, m.version = m.version + 1, m.updatedAt = :now where m.id = :id and m.balance >= :quantity")

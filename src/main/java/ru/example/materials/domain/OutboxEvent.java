@@ -46,6 +46,8 @@ public class OutboxEvent {
      */
     public void scheduleRetry() {
         if (attempts < Integer.MAX_VALUE) { attempts++; }
+        // Задержка перед следующей попыткой растёт: 2, 4, 8... до 256 секунд.
+        // Так упавший публикатор не получает запрос на каждой итерации, но событие не откладывается навсегда.
         nextAttemptAt = Instant.now().plusSeconds(1L << Math.min(attempts, 8));
     }
 

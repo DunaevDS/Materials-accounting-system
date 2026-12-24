@@ -55,15 +55,18 @@ public class SecurityConfig {
 
     @Bean
     public SecretKey jwtSecretKey(JwtProperties properties) {
+        // Встроенный секрет подходит только для локального demo. Если он используется,
+        // пишем предупреждение: вне demo нужен собственный JWT_SECRET.
         if (DEMO_JWT_SECRET.equals(properties.secret())) {
             log.warn("demo_jwt_secret_in_use: задайте собственный JWT_SECRET вне локального demo-окружения");
         }
         byte[] key = Base64.getDecoder().decode(properties.secret());
+        // Если ключ короче 32 байт, приложение не стартует: слабый секрет должен быть заметен сразу при запуске.
         if (key.length < 32) { throw new IllegalArgumentException("JWT_SECRET должен содержать не менее 32 байт после Base64-декодирования"); }
         return new SecretKeySpec(key, "HmacSHA256");
     }
 
-    /** Кодировщик JWT на симметричном ключе. */
+    /** Кодировщик JWT на симметричном ключе (HS256: достаточно одного секрета, отдельный auth-сервер не нужен). */
     @Bean
     public JwtEncoder jwtEncoder(SecretKey jwtSecretKey) {
         return NimbusJwtEncoder.withSecretKey(jwtSecretKey).build();
@@ -74,6 +77,7 @@ public class SecurityConfig {
         var decoder = NimbusJwtDecoder.withSecretKey(jwtSecretKey)
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
+        // Токен без срока действия (exp) отклоняем, даже если подпись верна.
         OAuth2TokenValidator<Jwt> expirationRequired = jwt -> jwt.getExpiresAt() != null
                 ? OAuth2TokenValidatorResult.success()
                 : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "JWT must contain exp claim", null));
@@ -113,6 +117,8 @@ public class SecurityConfig {
      */
     @Bean
     public FilterRegistrationBean<RequestIdFilter> requestIdRegistration(RequestIdFilter filter) {
+        // Автоматическую регистрацию фильтра в контейнере отключаем: иначе он сработает вне security-цепочки.
+        // В цепочку его вставляет securityFilterChain — строго до BearerTokenAuthenticationFilter.
         var registration = new FilterRegistrationBean<>(filter);
         registration.setEnabled(false);
         return registration;
@@ -127,17 +133,22 @@ public class SecurityConfig {
         };
         AccessDeniedHandler forbidden = (request, response, ex) -> writeProblem(response, 403, "Forbidden", "FORBIDDEN");
         http
+                // Сервер не хранит сессии: каждый запрос несёт JWT, поэтому CSRF, form-login и httpBasic не нужны.
                 .csrf(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // Без токена доступны только вход и Actuator для мониторинга, остальное — по JWT.
+                        // Учтите: health, prometheus и metrics открыты во всех профилях, а не только в demo.
                         .requestMatchers("/api/v1/auth/login", "/actuator/health/**", "/actuator/info",
                                 "/actuator/prometheus", "/actuator/metrics/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden))
                 .oauth2ResourceServer(oauth2 -> oauth2.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden)
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter)))
+                // Порядок важен: requestId нужен в логах ещё до проверки токена,
+                // а имя пользователя известно только после неё.
                 .addFilterBefore(requestIdFilter, BearerTokenAuthenticationFilter.class)
                 .addFilterAfter(new AuthenticatedUserMdcFilter(), BearerTokenAuthenticationFilter.class);
         return http.build();
@@ -145,6 +156,7 @@ public class SecurityConfig {
 
     /**
      * Записывает ответ в формате {@code application/problem+json}.
+     * Фильтры безопасности срабатывают до {@code @RestControllerAdvice}, поэтому формат пишется вручную.
      */
     private static void writeProblem(HttpServletResponse response, int status, String title, String code) throws IOException {
         response.setStatus(status);

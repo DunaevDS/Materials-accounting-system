@@ -10,6 +10,8 @@ import ru.example.materials.domain.OutboxEvent;
 public interface OutboxEventRepository extends JpaRepository<OutboxEvent, Long> {
     /**
      * Захватывает пачку неопубликованных событий.
+     * Native SQL с {@code FOR UPDATE SKIP LOCKED}: несколько инстансов relay разбирают разные события,
+     * не блокируя друг друга. Выборка попадает в частичный индекс {@code ix_outbox_pending}.
      */
     @Query(value = """
             select * from outbox_events

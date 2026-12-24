@@ -12,6 +12,8 @@ public class OutboxPublisher {
 
     public OutboxPublisher(OutboxRelay relay) { this.relay = relay; }
 
+    // Внешнего брокера пока нет, поэтому таблицу outbox периодически разбирает планировщик
+    // через заданный промежуток (по умолчанию 2 секунды, настраивается свойством).
     @Scheduled(fixedDelayString = "${app.outbox.poll-interval-ms:2000}")
     public void publish() { relay.publishBatch(); }
 }

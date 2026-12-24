@@ -19,10 +19,14 @@ public class Material {
     private String name;
     @Column(name = "unit", nullable = false, length = 16)
     private String unit;
+    // Деньги и количества храним в BigDecimal, чтобы не терять точность при расчётах.
+    // В БД это NUMERIC(19,4) и ограничение CHECK (balance >= 0): отрицательный остаток не запишется даже при ошибке в коде.
     @Column(name = "balance", nullable = false, precision = 19, scale = 4)
     private BigDecimal balance;
     @Column(name = "unit_price", nullable = false, precision = 19, scale = 4)
     private BigDecimal unitPrice;
+    // Номер версии растёт при каждом списании остатка (UPDATE сам увеличивает version).
+    // Оптимистичные блокировки с повтором не используются: от гонок защищают условный UPDATE остатка и блокировка заявки.
     @Version @Column(name = "version", nullable = false)
     private Long version;
     @Column(name = "created_at", nullable = false, updatable = false)

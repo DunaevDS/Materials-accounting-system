@@ -27,6 +27,8 @@ public class AuthService {
                     UsernamePasswordAuthenticationToken.unauthenticated(username, password));
             return tokens.issue(authentication);
         } catch (AccountStatusException ex) {
+            // Отключённый пользователь получает тот же ответ 401, что и при неверном пароле:
+            // по ответу нельзя узнать, существует ли аккаунт и активен ли он.
             throw new BadCredentialsException("Неверные учётные данные", ex);
         }
     }

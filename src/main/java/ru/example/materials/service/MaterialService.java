@@ -29,6 +29,8 @@ public class MaterialService {
 
     @Transactional
     public Material create(CreateMaterialRequest request) {
+        // Если код материала уже занят, срабатывает уникальное ограничение БД,
+        // и обработчик ошибок возвращает 409 DATA_INTEGRITY_VIOLATION.
         return repository.save(new Material(request.code(), request.name(), request.unit(), request.balance(),
                 request.unitPrice()));
     }

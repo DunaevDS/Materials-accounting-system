@@ -37,6 +37,8 @@ public class OutboxRelay {
 
     @Transactional
     public void publishBatch() {
+        // Забираем пачку ожидающих событий и блокируем их строки до коммита,
+        // чтобы другой экземпляр приложения не забрал те же события.
         var pending = repository.lockPending(Instant.now(), batchSize);
         int successes = 0;
         for (var event : pending) {
@@ -45,6 +47,8 @@ public class OutboxRelay {
                 event.markPublished();
                 successes++;
             } catch (RuntimeException ex) {
+                // Если публикация одного события упала, остальные всё равно обрабатываются,
+                // а упавшее событие переносится на следующую попытку.
                 errors.increment();
                 event.scheduleRetry();
                 log.warn("outbox_publish_failed eventId={} attempts={}", event.getId(), event.getAttempts(), ex);
@@ -52,6 +56,7 @@ public class OutboxRelay {
         }
         if (!pending.isEmpty()) {
             int publishedCount = successes;
+            // Счётчики и лог пишем только после коммита: при откате батч не должен считаться опубликованным.
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override public void afterCommit() {
                     published.increment(publishedCount);

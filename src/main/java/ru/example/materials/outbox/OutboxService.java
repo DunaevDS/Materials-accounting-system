@@ -21,6 +21,10 @@ public class OutboxService {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * MANDATORY гарантирует атомарность: событие пишется только в транзакции бизнес-операции
+     * и откатывается вместе с ней.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public void append(String aggregateType, Long aggregateId, String eventType, Map<String, Object> payload) {
         repository.save(new OutboxEvent(aggregateType, aggregateId, eventType, objectMapper.writeValueAsString(payload)));

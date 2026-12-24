@@ -22,8 +22,12 @@ import org.testcontainers.utility.DockerImageName;
 /**
  * Базовый класс интеграционных тестов: PostgreSQL 16 в Testcontainers,
  * Spring-контекст, реальные коммиты.
+ * H2 не используется: нужны реальные блокировки, SKIP LOCKED и ограничения PostgreSQL.
+ * Без @Transactional на тестах: гонки и видимость данных из других соединений иначе не проверить.
  */
 @SpringBootTest(properties = {
+        // Фоновую публикацию outbox отключаем на время тестов:
+        // тесты сами вызывают её в нужный момент, чтобы проверять результат по шагам.
         "app.outbox.poll-interval-ms=3600000",
         "spring.flyway.locations=classpath:db/migration,classpath:db/demo",
         "app.security.jwt.secret=dGVzdC1qd3Qtc2VjcmV0LWZvci1pbnRlZ3JhdGlvbi10ZXN0cy0xMjM0NTY3OA=="
@@ -31,6 +35,8 @@ import org.testcontainers.utility.DockerImageName;
 @AutoConfigureMockMvc
 public abstract class AbstractIntegrationTest {
 
+    // Один контейнер PostgreSQL и один Spring-контекст на все интеграционные тесты:
+    // так тесты идут быстрее и работают с настоящей БД, а не с имитацией.
     @ServiceConnection
     static final PostgreSQLContainer POSTGRES = startPostgres();
 
@@ -56,6 +62,8 @@ public abstract class AbstractIntegrationTest {
      */
     @BeforeEach
     void resetDatabase() {
+        // Тесты фиксируют изменения в БД (без отката транзакции),
+        // поэтому перед каждым тестом чистим таблицы вручную.
         jdbc.execute("DELETE FROM outbox_events");
         jdbc.execute("DELETE FROM write_offs");
         jdbc.execute("DELETE FROM materials");

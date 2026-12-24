@@ -12,6 +12,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Добавляет имя аутентифицированного пользователя в MDC.
+ * Вызывается в security-цепочке после BearerTokenAuthenticationFilter — только там пользователь уже известен.
  */
 public class AuthenticatedUserMdcFilter extends OncePerRequestFilter {
     @Override

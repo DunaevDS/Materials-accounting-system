@@ -6,6 +6,7 @@ services:
       POSTGRES_USER: ${DB_USER:-materials}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-materials}
     ports:
+      # Порты только на loopback: compose предназначен для локального запуска/demo.
       - "127.0.0.1:5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
@@ -20,6 +21,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      # Профиль demo включает seed-пользователей/материалы и дефолтный секрет — только для локального запуска.
       SPRING_PROFILES_ACTIVE: demo
       DB_URL: jdbc:postgresql://postgres:5432/materials
       DB_USER: ${DB_USER:-materials}

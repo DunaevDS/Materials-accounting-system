@@ -27,6 +27,8 @@ public class JwtTokenService {
 
     public TokenResponse issue(Authentication authentication) {
         Instant now = Instant.now();
+        // В токен пишем роли без префикса ROLE_ (например, ADMIN).
+        // При проверке токена префикс возвращает jwtAuthenticationConverter.
         var roles = authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority)
                 .filter(authority -> authority.startsWith("ROLE_")).map(authority -> authority.substring(5)).toList();
         var claims = JwtClaimsSet.builder().issuer(properties.issuer()).subject(authentication.getName())

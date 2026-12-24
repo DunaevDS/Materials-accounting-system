@@ -21,6 +21,8 @@ public interface WriteOffRepository extends JpaRepository<WriteOff, Long> {
 
     /**
      * Блокирует строку заявки на время смены статуса.
+     * Пессимистичная блокировка здесь проще и надёжнее оптимистичного retry:
+     * параллельные approve/complete одной заявки сериализуются, второй получает 409.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select w from WriteOff w where w.id = :id")
@@ -30,6 +32,8 @@ public interface WriteOffRepository extends JpaRepository<WriteOff, Long> {
     @Query("select w from WriteOff w where w.id = :id")
     Optional<WriteOff> findWithMaterialById(@Param("id") Long id);
 
+    // @EntityGraph сразу загружает материал вместе с заявкой:
+    // при сборке списка не выполняется отдельный запрос на каждую заявку.
     @EntityGraph(attributePaths = "material")
     Page<WriteOff> findAllByOrderByCreatedAtDesc(Pageable pageable);
 

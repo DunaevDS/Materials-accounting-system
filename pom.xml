@@ -15,6 +15,7 @@
     <description>Materials accounting: write-off service with idempotency, state machine, transactional outbox</description>
 
     <properties>
+        <!-- Java 21 LTS; Spring Boot 4.2 задаёт согласованные версии Spring 7, Hibernate 7, Jackson 3. -->
         <java.version>21</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
@@ -36,6 +37,7 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
+        <!-- Resource Server без Authorization Server: JWT выпускается и проверяется внутри приложения. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
@@ -111,6 +113,7 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <!-- *Test — unit (surefire, mvn test), *IT — интеграционные на Testcontainers (failsafe, mvn verify). -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>

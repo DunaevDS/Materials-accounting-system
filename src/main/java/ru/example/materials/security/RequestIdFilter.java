@@ -23,6 +23,8 @@ public class RequestIdFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String header = request.getHeader(HEADER);
+        // Чужой X-Request-Id принимаем, только если он состоит из безопасных символов:
+        // так посторонний текст не попадёт в логи и заголовок ответа.
         String requestId = header != null && SAFE_REQUEST_ID.matcher(header).matches() ? header : UUID.randomUUID().toString();
         MDC.put("requestId", requestId);
         MDC.put("httpMethod", request.getMethod());
@@ -31,6 +33,8 @@ public class RequestIdFilter extends OncePerRequestFilter {
             response.setHeader(HEADER, requestId);
             chain.doFilter(request, response);
         } finally {
+            // Потоки сервера переиспользуются, поэтому MDC очищаем после запроса,
+            // иначе значения попадут в логи следующего запроса.
             MDC.remove("requestId");
             MDC.remove("httpMethod");
             MDC.remove("requestPath");

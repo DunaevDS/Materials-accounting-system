@@ -38,10 +38,14 @@ public class WriteOffController {
             @Valid @RequestBody CreateWriteOffRequest request, Authentication authentication) {
         var result = writeOffs.create(request, authentication.getName(), key);
         var response = WriteOffMapper.toResponse(result.writeOff());
+        // Повтор с тем же ключом возвращает 200 и заголовок Idempotent-Replay: true,
+        // новая заявка — 201 и Location.
         if (result.replayed()) { return ResponseEntity.ok().header("Idempotent-Replay", "true").body(response); }
         return ResponseEntity.created(URI.create("/api/v1/write-offs/" + response.id())).body(response);
     }
 
+    // Ограничиваем номер и размер страницы, чтобы тяжёлый запрос с большим смещением
+    // и слишком большой ответ не нагружали БД.
     @GetMapping
     public PageResponse<WriteOffResponse> list(@RequestParam(required = false) WriteOffStatus status,
             @RequestParam(defaultValue = "0") @Min(0) @Max(10000) int page,
