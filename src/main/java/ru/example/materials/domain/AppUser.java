@@ -20,7 +20,7 @@ public class AppUser {
     private boolean enabled;
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
-    @ElementCollection(fetch = FetchType.EAGER)
+    @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "app_user_roles", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "role", nullable = false, length = 32)
     private Set<String> roles;
